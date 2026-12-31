@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>오늘 말씀</title>
+<meta name="description" content="날짜별 성경 통독 범위 (에스라, 맥체인, 어성경)">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#BFFF00">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;background:#fff;color:#12181F;
+ font:16px/1.5 "Noto Sans KR","Malgun Gothic",system-ui,sans-serif;word-break:keep-all;overflow-wrap:anywhere}
+header{background:#BFFF00;padding:32px 24px 24px}
+header p{margin:0;font-size:17px}
+h1{margin:4px 0 0;font-size:44px;line-height:1.1;letter-spacing:-.02em}
+main{flex:1;display:flex;flex-direction:column;gap:2px;background:#12181F}
+section{flex:1 0 auto;min-height:112px;padding:20px 24px;background:#fff;display:flex;flex-direction:column;justify-content:center}
+h2{margin:0;font-size:16px;font-weight:400;color:#4F4850}
+section p{margin:4px 0 0;font-size:26px;line-height:1.35;font-weight:700}
+section p.long{font-size:19px;line-height:1.5}
+section p span{white-space:nowrap}
+</style>
+</head>
+<body>
+<header><p id="year"></p><h1 id="day"></h1></header>
+<main id="list"></main>
+<script src="data.js"></script>
+<script>
+const NAMES = ["에스라", "맥체인", "어성경"];
+let shown = "";
+function draw() {
+  const d = new Date(), two = n => String(n).padStart(2, "0");
+  const key = two(d.getMonth() + 1) + "-" + two(d.getDate()), full = d.getFullYear() + key;
+  if (full === shown) return;
+  shown = full;
+  document.getElementById("year").textContent = d.getFullYear() + "년 오늘 말씀";
+  document.getElementById("day").textContent = (d.getMonth() + 1) + "월 " + d.getDate() + "일 (" + "일월화수목금토"[d.getDay()] + ")";
+  const r = READINGS[key] || ["통독표 없음", "통독표 없음", "통독표 없음"];
+  document.getElementById("list").replaceChildren(...NAMES.map((name, i) => {
+    const s = document.createElement("section"), h = document.createElement("h2"), p = document.createElement("p");
+    h.textContent = name;
+    p.className = r[i].length > 40 ? "long" : "";
+    r[i].split(/(, | · )/).forEach(t => {           // 구절 하나가 줄 중간에서 끊기지 않게
+      const x = document.createElement("span"); x.textContent = t;
+      p.append(/^(, | · )$/.test(t) ? t : x);
+    });
+    s.append(h, p);
+    return s;
+  }));
+}
+draw();
+setInterval(draw, 30000);                            // 자정이 지나면 열려 있어도 바뀜
+document.addEventListener("visibilitychange", draw);
+addEventListener("pageshow", draw);
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+</script>
+</body>
+</html>
