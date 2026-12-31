@@ -51,7 +51,7 @@ function draw() {
   document.getElementById("day").textContent = (d.getMonth() + 1) + "월 " + d.getDate() + "일 (" + "일월화수목금토"[d.getDay()] + ")";
   const r = READINGS[key] || ["통독표 없음", "통독표 없음", "통독표 없음"];
   const date = (d.getMonth() + 1) + "/" + d.getDate() + "(" + "일월화수목금토"[d.getDay()] + ")";
-  message = NAMES.map((name, i) => date + " " + name + " | " + r[i]).join("\n");
+  message = date + "\n\n" + NAMES.map((name, i) => name + " | " + r[i]).join("\n");
   share.hidden = !READINGS[key];
   document.getElementById("list").replaceChildren(...NAMES.map((name, i) => {
     const s = document.createElement("section"), h = document.createElement("h2"), p = document.createElement("p");
