@@ -12,26 +12,36 @@
 <link rel="apple-touch-icon" href="icon-192.png">
 <style>
 *{box-sizing:border-box}
+/* 휴대폰이 'PC용 화면'(폭 980)으로 열어도 글자가 작아지지 않게, 화면 폭에 맞춰 전체를 키움 */
+html{font-size:clamp(16px,min(100vw / 393,100vh / 600) * 16,48px);-webkit-text-size-adjust:100%;text-size-adjust:100%}
 body{margin:0;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;background:#fff;color:#12181F;
- font:16px/1.5 "Noto Sans KR","Malgun Gothic",system-ui,sans-serif;word-break:keep-all;overflow-wrap:anywhere}
-header{background:#BFFF00;padding:32px 24px 24px}
-header p{margin:0;font-size:17px}
-h1{margin:4px 0 0;font-size:44px;line-height:1.1;letter-spacing:-.02em}
-main{flex:1;display:flex;flex-direction:column;gap:2px;background:#12181F}
-section{flex:1 0 auto;min-height:112px;padding:20px 24px;background:#fff;display:flex;flex-direction:column;justify-content:center}
-h2{margin:0;font-size:16px;font-weight:400;color:#4F4850}
-section p{margin:4px 0 0;font-size:26px;line-height:1.35;font-weight:700}
-section p.long{font-size:19px;line-height:1.5}
+ font:1rem/1.5 "Noto Sans KR","Malgun Gothic",system-ui,sans-serif;word-break:keep-all;overflow-wrap:anywhere}
+header{background:#BFFF00;padding:2rem 1.5rem 1.5rem}
+header p{margin:0;font-size:1.0625rem}
+h1{margin:.25rem 0 0;font-size:2.75rem;line-height:1.1;letter-spacing:-.02em}
+main{flex:1;display:flex;flex-direction:column;gap:.125rem;background:#12181F}
+section{flex:1 0 auto;min-height:7rem;padding:1.25rem 1.5rem;background:#fff;display:flex;flex-direction:column;justify-content:center}
+h2{margin:0;font-size:1rem;font-weight:400;color:#4F4850}
+section p{margin:.25rem 0 0;font-size:1.625rem;line-height:1.35;font-weight:700}
+section p.long{font-size:1.1875rem;line-height:1.5}
 section p span{white-space:nowrap}
+#share{position:sticky;bottom:0;border:0;border-radius:0;width:100%;min-height:4rem;padding:1rem 1.5rem calc(1rem + env(safe-area-inset-bottom));
+ background:#12181F;color:#BFFF00;font-family:inherit;font-size:1.125rem;line-height:1.5;font-weight:700;cursor:pointer}
+#share:active{background:#2A333D}
+#share:focus-visible{outline:.1875rem solid #BFFF00;outline-offset:-.5rem}
+#share[hidden]{display:none}
 </style>
 </head>
 <body>
 <header><p id="year"></p><h1 id="day"></h1></header>
 <main id="list"></main>
+<button id="share" type="button" aria-live="polite"></button>
 <script src="data.js"></script>
 <script>
 const NAMES = ["에스라", "맥체인", "어성경"];
-let shown = "";
+const share = document.getElementById("share");
+const LABEL = navigator.share ? "카카오톡 공유하기" : "말씀 복사하기";   // 카톡 안에서 연 화면은 공유 창이 없어 복사로 대신함
+let shown = "", message = "", timer = 0;
 function draw() {
   const d = new Date(), two = n => String(n).padStart(2, "0");
   const key = two(d.getMonth() + 1) + "-" + two(d.getDate()), full = d.getFullYear() + key;
@@ -40,6 +50,9 @@ function draw() {
   document.getElementById("year").textContent = d.getFullYear() + "년 오늘 말씀";
   document.getElementById("day").textContent = (d.getMonth() + 1) + "월 " + d.getDate() + "일 (" + "일월화수목금토"[d.getDay()] + ")";
   const r = READINGS[key] || ["통독표 없음", "통독표 없음", "통독표 없음"];
+  const date = (d.getMonth() + 1) + "/" + d.getDate() + "(" + "일월화수목금토"[d.getDay()] + ")";
+  message = NAMES.map((name, i) => date + " " + name + " | " + r[i]).join("\n");
+  share.hidden = !READINGS[key];
   document.getElementById("list").replaceChildren(...NAMES.map((name, i) => {
     const s = document.createElement("section"), h = document.createElement("h2"), p = document.createElement("p");
     h.textContent = name;
@@ -52,6 +65,30 @@ function draw() {
     return s;
   }));
 }
+function say(text) {
+  share.textContent = text;
+  clearTimeout(timer);
+  timer = setTimeout(() => { share.textContent = LABEL; }, 3000);
+}
+function copyOld(text) {
+  const t = document.createElement("textarea");
+  t.value = text; t.readOnly = true; t.style.cssText = "position:fixed;top:0;opacity:0";
+  document.body.append(t); t.select();
+  try { return document.execCommand("copy"); } catch { return false; } finally { t.remove(); }
+}
+async function copy(text) {
+  let ok = false;
+  try { await navigator.clipboard.writeText(text); ok = true; } catch { ok = copyOld(text); }
+  say(ok ? "복사했어요. 채팅창에 붙여넣으세요" : "복사하지 못했어요");
+}
+share.textContent = LABEL;
+share.addEventListener("click", async () => {
+  draw();                                            // 자정 직후에 눌러도 오늘 것
+  const text = message;
+  if (!navigator.share) return copy(text);
+  try { await navigator.share({ text }); }
+  catch (e) { if (e.name !== "AbortError") copy(text); }   // 공유 창을 그냥 닫으면 아무 일도 없음
+});
 draw();
 setInterval(draw, 30000);                            // 자정이 지나면 열려 있어도 바뀜
 document.addEventListener("visibilitychange", draw);
